@@ -1,4 +1,4 @@
-name: Windows RDP (Public Free - With Code)
+name: Windows RDP (Public Free - With Password)
 
 on:
   workflow_dispatch:
@@ -9,16 +9,18 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      # 拉取你仓库的代码到远程电脑
+      # 如果需要同步代码，保留这一步；如果不需要，可以把这两行删掉
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Enable RDP and Allow Blank Password
+      - name: Enable RDP and Set Password
         run: |
+          # 开启远程桌面和防火墙
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
-          net user runneradmin ""
-          Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name "LimitBlankPasswordUse" -Value 0
+          
+          # 设置固定的密码为 P@ssw0rd1234!
+          net user runneradmin "P@ssw0rd1234!"
         shell: powershell
 
       - name: Start Public Tunnel (bore)
@@ -38,5 +40,6 @@ jobs:
           Write-Host $log
           Write-Host "=================================================="
           
+          # 挂机 6 小时
           Start-Sleep -Seconds 21600
         shell: powershell
