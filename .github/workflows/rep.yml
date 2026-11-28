@@ -1,0 +1,42 @@
+name: Windows RDP (Public Free - With Code)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  windows_debug:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      # 拉取你仓库的代码到远程电脑
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Enable RDP and Allow Blank Password
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          net user runneradmin ""
+          Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Lsa' -Name "LimitBlankPasswordUse" -Value 0
+        shell: powershell
+
+      - name: Start Public Tunnel (bore)
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/ekzhang/bore/releases/download/v0.5.0/bore-v0.5.0-x86_64-pc-windows-msvc.zip" -OutFile "bore.zip"
+          Expand-Archive -Path "bore.zip" -DestinationPath "."
+          
+          Write-Host "Starting public tunnel, please wait 5 seconds..."
+          
+          $proc = Start-Process -FilePath ".\bore.exe" -ArgumentList "local 3389 --to bore.pub" -RedirectStandardOutput "bore.log" -PassThru -NoNewWindow
+          
+          Start-Sleep -Seconds 5
+          
+          $log = Get-Content "bore.log" -Raw
+          Write-Host "=================================================="
+          Write-Host "YOUR RDP ADDRESS:"
+          Write-Host $log
+          Write-Host "=================================================="
+          
+          Start-Sleep -Seconds 21600
+        shell: powershell
